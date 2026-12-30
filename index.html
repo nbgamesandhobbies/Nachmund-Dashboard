@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Nachmund Gauntlet — Campaign Dashboard | North Bay Games & Hobbies</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #090d11;
+      --surface: #111820;
+      --surface-elevated: #16202a;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(16, 185, 129, 0.35);
+      --text: #f3f6f8;
+      --text-muted: #94a3b8;
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.14);
+      --crimson: #f43f5e;
+      --crimson-soft: rgba(244, 63, 94, 0.14);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.08), transparent 36%),
+                  radial-gradient(circle at top left, rgba(245, 158, 11, 0.06), transparent 30%),
+                  var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: rgba(9, 13, 17, 0.86);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #059669, #10b981);
+      display: grid;
+      place-items: center;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 16px;
+      color: #052e1c;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+    }
+
+    .brand h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .pill {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .pill:hover { color: var(--text); }
+    .pill.active {
+      background: var(--emerald);
+      color: #042f1e;
+      box-shadow: 0 2px 10px rgba(16, 185, 129, 0.3);
+    }
+
+    .status-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+    .dot.live { background: var(--emerald); box-shadow: 0 0 8px var(--emerald); }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 2rem;
+      font-weight: 800;
+      margin-top: 6px;
+      color: var(--text);
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 14px;
+    }
+
+    .spotlight {
+      border-top: 3px solid var(--emerald);
+    }
+    .spotlight.amber { border-top-color: var(--amber); }
+    .spotlight.crimson { border-top-color: var(--crimson); }
+
+    .spotlight-title {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .spotlight-main {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin: 6px 0 4px;
+    }
+
+    .spotlight-sub {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--emerald);
+    }
+    .spotlight.amber .spotlight-sub { color: var(--amber); }
+    .spotlight.crimson .spotlight-sub { color: var(--crimson); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 960px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      gap: 8px;
+    }
+
+    .section-head h2 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .badge-xenos { background: var(--indigo-soft); color: var(--indigo); }
+    .badge-imperium { background: var(--amber-soft); color: var(--amber); }
+    .badge-chaos { background: var(--crimson-soft); color: var(--crimson); }
+    .badge-emerald { background: var(--emerald-soft); color: var(--emerald); }
+    .badge-neutral { background: rgba(148, 163, 184, 0.14); color: var(--text-muted); }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    .meter-track {
+      width: 110px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    .meter-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #059669, #10b981);
+      border-radius: 999px;
+    }
+
+    .honor-card {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--amber);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+
+    .chart-box {
+      position: relative;
+      height: 290px;
+      width: 100%;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      margin-top: 8px;
+    }
+    footer a { color: var(--emerald); text-decoration: none; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">NB</div>
+        <div>
+          <h1>The Nachmund Gauntlet — Campaign Dashboard</h1>
+          <p>North Bay Games &amp; Hobbies · 5-Round Multi-Format League · 6 Sectors</p>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="pill-group" id="roundFilters">
+          <button class="pill active" data-round="all">All Rounds</button>
+          <button class="pill" data-round="0">R1</button>
+          <button class="pill" data-round="1">R2</button>
+          <button class="pill" data-round="2">R3</button>
+          <button class="pill" data-round="3">R4</button>
+          <button class="pill" data-round="4">R5</button>
+        </div>
+        <span class="status-chip" id="dataStatus">
+          <span class="dot" id="statusDot"></span>
+          <span id="statusText">Snapshot Data</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- KPIs -->
+    <section class="grid-kpis" id="kpiGrid"></section>
+
+    <!-- Spotlights -->
+    <section class="grid-3" id="spotlightGrid"></section>
+
+    <!-- Charts -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="section-head">
+          <h2>Global Race Dominance — Influence by Faction</h2>
+          <span class="badge badge-emerald" id="factionViewLabel">All Rounds</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="factionChart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="section-head">
+          <h2>Alignment Conflict (Imperium vs Chaos vs Xenos)</h2>
+          <span class="badge badge-neutral" id="alignmentViewLabel">All Rounds</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="alignmentChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sector Leaders & Round Summary -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="section-head">
+          <h2>Sector Leaders &amp; Control</h2>
+          <span class="badge badge-emerald">6 Sectors</span>
+        </div>
+        <div class="table-wrap">
+          <table id="sectorTable">
+            <thead>
+              <tr>
+                <th>Sector</th>
+                <th>Dominant Faction</th>
+                <th>Influence</th>
+                <th>Margin</th>
+                <th>Alignment</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>Round Summary (Whole Campaign)</h2>
+          <span class="badge badge-amber">5 Rounds</span>
+        </div>
+        <div class="table-wrap">
+          <table id="roundTable">
+            <thead>
+              <tr>
+                <th>Round</th>
+                <th>Matched Play Pts</th>
+                <th>Games</th>
+                <th>Influence</th>
+                <th>Leading Faction</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Player Standings -->
+    <section class="card">
+      <div class="section-head">
+        <h2>Player Standings &amp; Operations Locker</h2>
+        <span class="badge badge-emerald">Whole Campaign</span>
+      </div>
+      <div class="table-wrap">
+        <table id="playerTable">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Player &amp; Factions</th>
+              <th>Record (W-L)</th>
+              <th>Win %</th>
+              <th>War Score</th>
+              <th>Boons / Tokens</th>
+              <th>Honors</th>
+              <th>In-Store Discount Meter</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Sector Bonuses in Play & Narrative Honors -->
+    <section class="grid-2">
+      <div class="card">
+        <div class="section-head">
+          <h2>Sector Bonuses in Play (Round 3)</h2>
+          <span class="badge badge-neutral">From Round 2 Results</span>
+        </div>
+        <div class="table-wrap">
+          <table id="bonusTable">
+            <thead>
+              <tr>
+                <th>Sector</th>
+                <th>Holder</th>
+                <th>Lead</th>
+                <th>Control Bonus in Play</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-head">
+          <h2>Narrative Honors Register</h2>
+          <span class="badge badge-amber">Active Honors</span>
+        </div>
+        <div id="honorsList" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+    </section>
+
+    <footer>
+      Hosted for <a href="https://nbgamesandhobbies.ca" target="_blank" rel="noopener">North Bay Games &amp; Hobbies</a> · Live Google Sheet Sync Ready
+    </footer>
+  </main>
+
+  <script>
+    /**
+     * =====================================================================
+     * STEP 1: Paste your deployed Google Apps Script Web App URL below!
+     * Leave it empty ("") to display the built-in snapshot from your sheet.
+     * =====================================================================
+     */
+    const LIVE_API_URL = "";
+
+    // Built-in fallback snapshot from 40K Narrative Campaignv1.xlsx
+    const SNAPSHOT_DATA = {
+      updatedAt: "Snapshot (v1)",
+      kpis: {
+        playersRegistered: 2,
+        gamesPlayed: 28,
+        warScoreAwarded: 151,
+        theatreBoonsEarned: 28,
+        desperationTokensEarned: 28,
+        narrativeHonors: 2
+      },
+      spotlights: {
+        apexThreat: "Tyranids",
+        apexSub: "Influence: 82 · view: All Rounds",
+        campaignLeader: "David Cartagena",
+        leaderSub: "War Score: 82 · Wins: 15",
+        mostContestedSector: "Sangua Terra",
+        contestedSub: "Games: 14 · view: All Rounds"
+      },
+      players: [
+        {
+          rank: 1,
+          name: "David Cartagena",
+          factions: "Tyranids",
+          games: 28, wins: 15, losses: 13, winPct: 0.535714,
+          warScore: 82,
+          boonsBanked: 2, tokensHeld: 2, honors: 1,
+          discount: { inStoreGames: 16, meterNow: 0, redeemed: 0.15, status: "Building: 0% | redeemed 1x" }
+        },
+        {
+          rank: 2,
+          name: "Azu",
+          factions: "Space Marines, Astra Militarum, Imperial Knights, Chaos Space Marines",
+          games: 28, wins: 13, losses: 15, winPct: 0.464286,
+          warScore: 69,
+          boonsBanked: 2, tokensHeld: 2, honors: 1,
+          discount: { inStoreGames: 16, meterNow: 0.16, redeemed: 0, status: "Can redeem up to 15%" }
+        }
+      ],
+      factions: [
+        { name: "Tyranids", alignment: "Xenos", totalInfluence: 82, rounds: [61, 21, 0, 0, 0] },
+        { name: "Imperial Knights", alignment: "Imperium", totalInfluence: 43, rounds: [32, 11, 0, 0, 0] },
+        { name: "Space Marines", alignment: "Imperium", totalInfluence: 10, rounds: [10, 0, 0, 0, 0] },
+        { name: "Chaos Space Marines", alignment: "Chaos", totalInfluence: 8, rounds: [8, 0, 0, 0, 0] },
+        { name: "Astra Militarum", alignment: "Imperium", totalInfluence: 8, rounds: [6, 2, 0, 0, 0] }
+      ],
+      alignments: [
+        { name: "Imperium", total: 61, share: 0.404 },
+        { name: "Chaos", total: 8, share: 0.053 },
+        { name: "Xenos", total: 82, share: 0.543 }
+      ],
+      sectors: [
+        { name: "Vigilus", dominantFaction: "Uncontested", leaderInfluence: 0, margin: 0, alignment: "" },
+        { name: "Daethe", dominantFaction: "Tyranids", leaderInfluence: 25, margin: 17, alignment: "Xenos" },
+        { name: "Sangua Terra", dominantFaction: "Tyranids", leaderInfluence: 44, margin: 20, alignment: "Xenos" },
+        { name: "The Sanctus Wall", dominantFaction: "Imperial Knights", leaderInfluence: 15, margin: 2, alignment: "Imperium" },
+        { name: "Accrandor Spaceport", dominantFaction: "Uncontested", leaderInfluence: 0, margin: 0, alignment: "" },
+        { name: "Praefectus Bastion", dominantFaction: "Uncontested", leaderInfluence: 0, margin: 0, alignment: "" }
+      ],
+      rounds: [
+        { round: "Round 1", pts: "1,000 to 1,250 pts", games: 21, influence: 117, leadingFaction: "Tyranids" },
+        { round: "Round 2", pts: "1,250 to 1,500 pts", games: 7, influence: 34, leadingFaction: "Tyranids" },
+        { round: "Round 3", pts: "1,500 to 1,750 pts", games: 0, influence: 0, leadingFaction: "—" },
+        { round: "Round 4", pts: "2,000 pts", games: 0, influence: 0, leadingFaction: "—" },
+        { round: "Round 5", pts: "1,500 to 2,000 pts", games: 0, influence: 0, leadingFaction: "—" }
+      ],
+      sectorBonuses: [
+        { sector: "Vigilus", holder: "—", lead: "—", bonus: "No bonus in play: no Influence earned here in Round 2." },
+        { sector: "Daethe", holder: "—", lead: "—", bonus: "No bonus in play: no Influence earned here in Round 2." },
+        { sector: "Sangua Terra", holder: "Tyranids (Xenos)", lead: "+12", bonus: "Siege Supremacy: Warlord gains one free re-roll to hit or wound per battle." },
+        { sector: "The Sanctus Wall", holder: "Imperial Knights (Imperium)", lead: "+2", bonus: "Bastion Network: Enemy units arriving via Deep Strike / Ingress Move from Strategic Reserves must be set up more than 10\" horizontally from all of your units." },
+        { sector: "Accrandor Spaceport", holder: "—", lead: "—", bonus: "No bonus in play: no Influence earned here in Round 2." },
+        { sector: "Praefectus Bastion", holder: "—", lead: "—", bonus: "No bonus in play: no Influence earned here in Round 2." }
+      ],
+      honors: [
+        { player: "David Cartagena", faction: "Tyranids", unit: "warriors", type: "Unit", honorName: "Stalwart Bastion", status: "Active" },
+        { player: "Azu", faction: "Astra Militarum", unit: "scouts", type: "Unit", honorName: "Void-Hardened", status: "Active" }
+      ]
+    };
+
+    let currentData = SNAPSHOT_DATA;
+    let activeRound = "all";
+    let factionChart, alignmentChart;
+
+    const alignBadge = (a) => {
+      if (!a) return '<span class="badge badge-neutral">—</span>';
+      const l = a.toLowerCase();
+      if (l.includes('xenos')) return `<span class="badge badge-xenos">${a}</span>`;
+      if (l.includes('imperium')) return `<span class="badge badge-imperium">${a}</span>`;
+      if (l.includes('chaos')) return `<span class="badge badge-chaos">${a}</span>`;
+      return `<span class="badge badge-neutral">${a}</span>`;
+    };
+
+    function render(data) {
+      const k = data.kpis;
+      document.getElementById('kpiGrid').innerHTML = [
+        ['Players Registered', k.playersRegistered],
+        ['Games Played', k.gamesPlayed],
+        ['War Score Awarded', k.warScoreAwarded],
+        ['Theatre Boons Earned', k.theatreBoonsEarned],
+        ['Desperation Tokens', k.desperationTokensEarned],
+        ['Narrative Honors', k.narrativeHonors]
+      ].map(([l, v]) => `<div class="card"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div></div>`).join('');
+
+      const s = data.spotlights;
+      document.getElementById('spotlightGrid').innerHTML = `
+        <div class="card spotlight">
+          <div class="spotlight-title">Apex Threat — Global Race Leader</div>
+          <div class="spotlight-main">${s.apexThreat}</div>
+          <div class="spotlight-sub">${s.apexSub}</div>
+        </div>
+        <div class="card spotlight amber">
+          <div class="spotlight-title">Campaign Leader (Player)</div>
+          <div class="spotlight-main">${s.campaignLeader}</div>
+          <div class="spotlight-sub">${s.leaderSub}</div>
+        </div>
+        <div class="card spotlight crimson">
+          <div class="spotlight-title">Most Contested Sector</div>
+          <div class="spotlight-main">${s.mostContestedSector}</div>
+          <div class="spotlight-sub">${s.contestedSub}</div>
+        </div>
+      `;
+
+      // Sectors table
+      document.querySelector('#sectorTable tbody').innerHTML = data.sectors.map(sec => `
+        <tr>
+          <td><strong>${sec.name}</strong></td>
+          <td>${sec.dominantFaction}</td>
+          <td class="mono">${sec.leaderInfluence}</td>
+          <td class="mono">${sec.margin ? '+' + sec.margin : '—'}</td>
+          <td>${alignBadge(sec.alignment)}</td>
+        </tr>
+      `).join('');
+
+      // Rounds table
+      document.querySelector('#roundTable tbody').innerHTML = data.rounds.map(r => `
+        <tr>
+          <td><strong>${r.round}</strong></td>
+          <td class="mono" style="color:var(--text-muted);font-size:0.78rem">${r.pts}</td>
+          <td class="mono">${r.games}</td>
+          <td class="mono">${r.influence}</td>
+          <td>${r.leadingFaction}</td>
+        </tr>
+      `).join('');
+
+      // Players table
+      document.querySelector('#playerTable tbody').innerHTML = data.players.map(p => {
+        const meterPct = Math.min(100, Math.round((p.discount.meterNow / 0.30) * 100));
+        return `
+          <tr>
+            <td class="mono"><strong>#${p.rank}</strong></td>
+            <td>
+              <strong>${p.name}</strong>
+              <div style="font-size:0.74rem;color:var(--text-muted)">${p.factions}</div>
+            </td>
+            <td class="mono">${p.wins}–${p.losses} (${p.games})</td>
+            <td class="mono">${(p.winPct * 100).toFixed(1)}%</td>
+            <td class="mono"><strong style="color:var(--amber)">${p.warScore}</strong></td>
+            <td class="mono">${p.boonsBanked}/2 Boons · ${p.tokensHeld}/2 Tokens</td>
+            <td class="mono">${p.honors}</td>
+            <td>
+              <div class="meter-track"><div class="meter-fill" style="width:${meterPct}%"></div></div>
+              <span class="mono" style="font-size:0.75rem">${Math.round(p.discount.meterNow * 100)}%</span>
+              <div style="font-size:0.71rem;color:var(--text-muted)">${p.discount.status}</div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Bonuses table
+      document.querySelector('#bonusTable tbody').innerHTML = data.sectorBonuses.map(b => `
+        <tr>
+          <td><strong>${b.sector}</strong></td>
+          <td>${b.holder}</td>
+          <td class="mono">${b.lead}</td>
+          <td style="font-size:0.79rem;color:var(--text-muted)">${b.bonus}</td>
+        </tr>
+      `).join('');
+
+      // Honors list
+      document.getElementById('honorsList').innerHTML = data.honors.map(h => `
+        <div class="honor-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <strong>${h.honorName}</strong>
+            <span class="badge badge-emerald">${h.status}</span>
+          </div>
+          <div style="font-size:0.82rem;color:var(--text-muted)">
+            ${h.player} · <span style="color:var(--text)">${h.faction}</span> (${h.type}: <em>${h.unit}</em>)
+          </div>
+        </div>
+      `).join('');
+
+      renderCharts(data);
+    }
+
+    function renderCharts(data) {
+      const roundLabel = activeRound === 'all' ? 'All Rounds' : `Round ${Number(activeRound) + 1}`;
+      document.getElementById('factionViewLabel').textContent = roundLabel;
+      document.getElementById('alignmentViewLabel').textContent = roundLabel;
+
+      const filteredFactions = data.factions
+        .map(f => ({
+          name: f.name,
+          alignment: f.alignment,
+          val: activeRound === 'all' ? f.totalInfluence : (f.rounds[Number(activeRound)] || 0)
+        }))
+        .filter(f => f.val > 0)
+        .sort((a, b) => b.val - a.val);
+
+      const fColors = filteredFactions.map(f => {
+        if (f.alignment === 'Xenos') return '#818cf8';
+        if (f.alignment === 'Imperium') return '#f59e0b';
+        return '#f43f5e';
+      });
+
+      if (factionChart) factionChart.destroy();
+      factionChart = new Chart(document.getElementById('factionChart'), {
+        type: 'bar',
+        data: {
+          labels: filteredFactions.map(f => f.name),
+          datasets: [{
+            label: 'Influence',
+            data: filteredFactions.map(f => f.val),
+            backgroundColor: fColors,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94a3b8' } },
+            y: { grid: { display: false }, ticks: { color: '#f3f6f8', font: { weight: 600 } } }
+          }
+        }
+      });
+
+      const totals = { Imperium: 0, Chaos: 0, Xenos: 0 };
+      filteredFactions.forEach(f => { totals[f.alignment] = (totals[f.alignment] || 0) + f.val; });
+
+      if (alignmentChart) alignmentChart.destroy();
+      alignmentChart = new Chart(document.getElementById('alignmentChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Imperium', 'Chaos', 'Xenos'],
+          datasets: [{
+            data: [totals.Imperium, totals.Chaos, totals.Xenos],
+            backgroundColor: ['#f59e0b', '#f43f5e', '#818cf8'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '62%',
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#f3f6f8', padding: 14 } }
+          }
+        }
+      });
+    }
+
+    document.querySelectorAll('#roundFilters .pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#roundFilters .pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeRound = btn.dataset.round;
+        renderCharts(currentData);
+      });
+    });
+
+    async function init() {
+      render(currentData);
+      if (!LIVE_API_URL) return;
+      try {
+        const res = await fetch(LIVE_API_URL);
+        if (!res.ok) throw new Error('Network error');
+        const live = await res.json();
+        currentData = live;
+        document.getElementById('statusDot').classList.add('live');
+        document.getElementById('statusText').textContent = 'Live Google Sheet';
+        render(currentData);
+      } catch (err) {
+        document.getElementById('statusText').textContent = 'Snapshot Fallback';
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
