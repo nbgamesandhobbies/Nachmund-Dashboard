@@ -40,19 +40,83 @@
       min-height: 100vh;
     }
 
+    /* Warhammer 40,000 Loading Overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 24px;
+      background: radial-gradient(circle at center, rgba(22, 32, 42, 0.96), rgba(9, 13, 17, 0.99));
+      backdrop-filter: blur(10px);
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    .loading-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .wh-logo-wrap {
+      position: relative;
+      max-width: 440px;
+      width: 90%;
+      padding: 16px 22px;
+      border-radius: 16px;
+      background: rgba(17, 24, 32, 0.85);
+      border: 1px solid rgba(129, 140, 248, 0.28);
+      box-shadow: 0 0 40px rgba(16, 185, 129, 0.14), 0 16px 40px rgba(0, 0, 0, 0.5);
+      animation: whPulse 2.2s ease-in-out infinite;
+    }
+    .wh-logo-wrap img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+    }
+    @keyframes whPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 28px rgba(16, 185, 129, 0.12); }
+      50% { transform: scale(1.02); box-shadow: 0 0 46px rgba(245, 158, 11, 0.24); }
+    }
+    .loading-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .loading-spinner {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.15);
+      border-top-color: var(--emerald);
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-sub {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
     .topbar {
       position: sticky;
       top: 0;
       z-index: 40;
       backdrop-filter: blur(14px);
-      background: rgba(9, 13, 17, 0.86);
+      background: rgba(9, 13, 17, 0.88);
       border-bottom: 1px solid var(--border);
     }
 
     .topbar-inner {
       max-width: 1320px;
       margin: 0 auto;
-      padding: 14px 20px;
+      padding: 12px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -63,21 +127,27 @@
     .brand {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 14px;
     }
 
-    .brand-badge {
-      width: 40px;
-      height: 40px;
+    .brand-logo-box {
+      height: 52px;
+      padding: 4px 8px;
       border-radius: 12px;
-      background: linear-gradient(135deg, #059669, #10b981);
-      display: grid;
-      place-items: center;
-      font-family: 'Outfit', sans-serif;
-      font-weight: 800;
-      font-size: 16px;
-      color: #052e1c;
-      box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.18);
+      flex-shrink: 0;
+    }
+
+    .brand-logo-box img {
+      height: 100%;
+      width: auto;
+      object-fit: contain;
+      display: block;
     }
 
     .brand h1 {
@@ -194,9 +264,7 @@
       gap: 14px;
     }
 
-    .spotlight {
-      border-top: 3px solid var(--emerald);
-    }
+    .spotlight { border-top: 3px solid var(--emerald); }
     .spotlight.amber { border-top-color: var(--amber); }
     .spotlight.crimson { border-top-color: var(--crimson); }
 
@@ -327,10 +395,24 @@
   </style>
 </head>
 <body>
+  <!-- Warhammer 40,000 Loading Screen -->
+  <div class="loading-overlay" id="loadingOverlay" aria-live="polite">
+    <div class="wh-logo-wrap">
+      <img src="assets/warhammer-logo.jpg" alt="Warhammer 40,000 Logo" />
+    </div>
+    <div class="loading-label">
+      <span class="loading-spinner"></span>
+      <span id="loadingText">loading....</span>
+    </div>
+    <div class="loading-sub">Syncing campaign telemetry from Google Sheets</div>
+  </div>
+
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
-        <div class="brand-badge">NB</div>
+        <div class="brand-logo-box">
+          <img src="assets/nb-games-logo.jpg" alt="North Bay Games & Hobbies Logo" />
+        </div>
         <div>
           <h1>The Nachmund Gauntlet — Campaign Dashboard</h1>
           <p>North Bay Games &amp; Hobbies · 5-Round Multi-Format League · 6 Sectors</p>
@@ -347,42 +429,33 @@
         </div>
         <span class="status-chip" id="dataStatus">
           <span class="dot" id="statusDot"></span>
-          <span id="statusText">Snapshot Data</span>
+          <span id="statusText">Syncing...</span>
         </span>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- KPIs -->
     <section class="grid-kpis" id="kpiGrid"></section>
-
-    <!-- Spotlights -->
     <section class="grid-3" id="spotlightGrid"></section>
 
-    <!-- Charts -->
     <section class="grid-2">
       <div class="card">
         <div class="section-head">
           <h2>Global Race Dominance — Influence by Faction</h2>
           <span class="badge badge-emerald" id="factionViewLabel">All Rounds</span>
         </div>
-        <div class="chart-box">
-          <canvas id="factionChart"></canvas>
-        </div>
+        <div class="chart-box"><canvas id="factionChart"></canvas></div>
       </div>
       <div class="card">
         <div class="section-head">
           <h2>Alignment Conflict (Imperium vs Chaos vs Xenos)</h2>
           <span class="badge badge-neutral" id="alignmentViewLabel">All Rounds</span>
         </div>
-        <div class="chart-box">
-          <canvas id="alignmentChart"></canvas>
-        </div>
+        <div class="chart-box"><canvas id="alignmentChart"></canvas></div>
       </div>
     </section>
 
-    <!-- Sector Leaders & Round Summary -->
     <section class="grid-2">
       <div class="card">
         <div class="section-head">
@@ -427,7 +500,6 @@
       </div>
     </section>
 
-    <!-- Player Standings -->
     <section class="card">
       <div class="section-head">
         <h2>Player Standings &amp; Operations Locker</h2>
@@ -452,7 +524,6 @@
       </div>
     </section>
 
-    <!-- Sector Bonuses in Play & Narrative Honors -->
     <section class="grid-2">
       <div class="card">
         <div class="section-head">
@@ -484,54 +555,34 @@
     </section>
 
     <footer>
-      Hosted for <a href="https://nbgamesandhobbies.ca" target="_blank" rel="noopener">North Bay Games &amp; Hobbies</a> ·  Google Sheet Sync Ready
+      Hosted for <a href="https://nbgamesandhobbies.ca" target="_blank" rel="noopener">North Bay Games &amp; Hobbies</a> · Live Google Sheet Sync Ready
     </footer>
   </main>
 
   <script>
-    /**
-     * =====================================================================
-     * STEP 1: Paste your deployed Google Apps Script Web App URL below!
-     * Leave it empty ("") to display the built-in snapshot from your sheet.
-     * =====================================================================
-     */
     const LIVE_API_URL = "https://script.google.com/macros/s/AKfycbwESF9ZugnEjYELcupxSmy7qKRc9b-zagwYqCql74S3iQXoSRvatTkdlFSKNbqhxUAp/exec";
 
-    // Built-in fallback snapshot from 40K Narrative Campaignv1.xlsx
     const SNAPSHOT_DATA = {
       updatedAt: "Snapshot (v1)",
       kpis: {
-        playersRegistered: 2,
-        gamesPlayed: 28,
-        warScoreAwarded: 151,
-        theatreBoonsEarned: 28,
-        desperationTokensEarned: 28,
-        narrativeHonors: 2
+        playersRegistered: 2, gamesPlayed: 28, warScoreAwarded: 151,
+        theatreBoonsEarned: 28, desperationTokensEarned: 28, narrativeHonors: 2
       },
       spotlights: {
-        apexThreat: "Tyranids",
-        apexSub: "Influence: 82 · view: All Rounds",
-        campaignLeader: "David Cartagena",
-        leaderSub: "War Score: 82 · Wins: 15",
-        mostContestedSector: "Sangua Terra",
-        contestedSub: "Games: 14 · view: All Rounds"
+        apexThreat: "Tyranids", apexSub: "Influence: 82 · view: All Rounds",
+        campaignLeader: "David Cartagena", leaderSub: "War Score: 82 · Wins: 15",
+        mostContestedSector: "Sangua Terra", contestedSub: "Games: 14 · view: All Rounds"
       },
       players: [
         {
-          rank: 1,
-          name: "David Cartagena",
-          factions: "Tyranids",
-          games: 28, wins: 15, losses: 13, winPct: 0.535714,
-          warScore: 82,
+          rank: 1, name: "David Cartagena", factions: "Tyranids",
+          games: 28, wins: 15, losses: 13, winPct: 0.535714, warScore: 82,
           boonsBanked: 2, tokensHeld: 2, honors: 1,
           discount: { inStoreGames: 16, meterNow: 0, redeemed: 0.15, status: "Building: 0% | redeemed 1x" }
         },
         {
-          rank: 2,
-          name: "Azu",
-          factions: "Space Marines, Astra Militarum, Imperial Knights, Chaos Space Marines",
-          games: 28, wins: 13, losses: 15, winPct: 0.464286,
-          warScore: 69,
+          rank: 2, name: "Azu", factions: "Space Marines, Astra Militarum, Imperial Knights, Chaos Space Marines",
+          games: 28, wins: 13, losses: 15, winPct: 0.464286, warScore: 69,
           boonsBanked: 2, tokensHeld: 2, honors: 1,
           discount: { inStoreGames: 16, meterNow: 0.16, redeemed: 0, status: "Can redeem up to 15%" }
         }
@@ -542,11 +593,6 @@
         { name: "Space Marines", alignment: "Imperium", totalInfluence: 10, rounds: [10, 0, 0, 0, 0] },
         { name: "Chaos Space Marines", alignment: "Chaos", totalInfluence: 8, rounds: [8, 0, 0, 0, 0] },
         { name: "Astra Militarum", alignment: "Imperium", totalInfluence: 8, rounds: [6, 2, 0, 0, 0] }
-      ],
-      alignments: [
-        { name: "Imperium", total: 61, share: 0.404 },
-        { name: "Chaos", total: 8, share: 0.053 },
-        { name: "Xenos", total: 82, share: 0.543 }
       ],
       sectors: [
         { name: "Vigilus", dominantFaction: "Uncontested", leaderInfluence: 0, margin: 0, alignment: "" },
@@ -567,7 +613,7 @@
         { sector: "Vigilus", holder: "—", lead: "—", bonus: "No bonus in play: no Influence earned here in Round 2." },
         { sector: "Daethe", holder: "—", lead: "—", bonus: "No bonus in play: no Influence earned here in Round 2." },
         { sector: "Sangua Terra", holder: "Tyranids (Xenos)", lead: "+12", bonus: "Siege Supremacy: Warlord gains one free re-roll to hit or wound per battle." },
-        { sector: "The Sanctus Wall", holder: "Imperial Knights (Imperium)", lead: "+2", bonus: "Bastion Network: Enemy units arriving via Deep Strike / Ingress Move from Strategic Reserves must be set up more than 10\" horizontally from all of your units." },
+        { sector: "The Sanctus Wall", holder: "Imperial Knights (Imperium)", lead: "+2", bonus: "Bastion Network: Enemy units arriving via Deep Strike / Ingress Move from Strategic Reserves must be set up more than 10" horizontally from all of your units." },
         { sector: "Accrandor Spaceport", holder: "—", lead: "—", bonus: "No bonus in play: no Influence earned here in Round 2." },
         { sector: "Praefectus Bastion", holder: "—", lead: "—", bonus: "No bonus in play: no Influence earned here in Round 2." }
       ],
@@ -589,6 +635,14 @@
       if (l.includes('chaos')) return `<span class="badge badge-chaos">${a}</span>`;
       return `<span class="badge badge-neutral">${a}</span>`;
     };
+
+    function setLoading(isLoading, message = "loading....") {
+      const overlay = document.getElementById('loadingOverlay');
+      const label = document.getElementById('loadingText');
+      if (label) label.textContent = message;
+      if (!overlay) return;
+      overlay.classList.toggle('hidden', !isLoading);
+    }
 
     function render(data) {
       const k = data.kpis;
@@ -620,7 +674,6 @@
         </div>
       `;
 
-      // Sectors table
       document.querySelector('#sectorTable tbody').innerHTML = data.sectors.map(sec => `
         <tr>
           <td><strong>${sec.name}</strong></td>
@@ -631,7 +684,6 @@
         </tr>
       `).join('');
 
-      // Rounds table
       document.querySelector('#roundTable tbody').innerHTML = data.rounds.map(r => `
         <tr>
           <td><strong>${r.round}</strong></td>
@@ -642,16 +694,12 @@
         </tr>
       `).join('');
 
-      // Players table
       document.querySelector('#playerTable tbody').innerHTML = data.players.map(p => {
         const meterPct = Math.min(100, Math.round((p.discount.meterNow / 0.30) * 100));
         return `
           <tr>
             <td class="mono"><strong>#${p.rank}</strong></td>
-            <td>
-              <strong>${p.name}</strong>
-              <div style="font-size:0.74rem;color:var(--text-muted)">${p.factions}</div>
-            </td>
+            <td><strong>${p.name}</strong><div style="font-size:0.74rem;color:var(--text-muted)">${p.factions}</div></td>
             <td class="mono">${p.wins}–${p.losses} (${p.games})</td>
             <td class="mono">${(p.winPct * 100).toFixed(1)}%</td>
             <td class="mono"><strong style="color:var(--amber)">${p.warScore}</strong></td>
@@ -666,7 +714,6 @@
         `;
       }).join('');
 
-      // Bonuses table
       document.querySelector('#bonusTable tbody').innerHTML = data.sectorBonuses.map(b => `
         <tr>
           <td><strong>${b.sector}</strong></td>
@@ -676,7 +723,6 @@
         </tr>
       `).join('');
 
-      // Honors list
       document.getElementById('honorsList').innerHTML = data.honors.map(h => `
         <div class="honor-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
@@ -699,35 +745,25 @@
 
       const filteredFactions = data.factions
         .map(f => ({
-          name: f.name,
-          alignment: f.alignment,
+          name: f.name, alignment: f.alignment,
           val: activeRound === 'all' ? f.totalInfluence : (f.rounds[Number(activeRound)] || 0)
         }))
         .filter(f => f.val > 0)
         .sort((a, b) => b.val - a.val);
 
-      const fColors = filteredFactions.map(f => {
-        if (f.alignment === 'Xenos') return '#818cf8';
-        if (f.alignment === 'Imperium') return '#f59e0b';
-        return '#f43f5e';
-      });
+      const fColors = filteredFactions.map(f =>
+        f.alignment === 'Xenos' ? '#818cf8' : f.alignment === 'Imperium' ? '#f59e0b' : '#f43f5e'
+      );
 
       if (factionChart) factionChart.destroy();
       factionChart = new Chart(document.getElementById('factionChart'), {
         type: 'bar',
         data: {
           labels: filteredFactions.map(f => f.name),
-          datasets: [{
-            label: 'Influence',
-            data: filteredFactions.map(f => f.val),
-            backgroundColor: fColors,
-            borderRadius: 6
-          }]
+          datasets: [{ label: 'Influence', data: filteredFactions.map(f => f.val), backgroundColor: fColors, borderRadius: 6 }]
         },
         options: {
-          indexAxis: 'y',
-          responsive: true,
-          maintainAspectRatio: false,
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false,
           plugins: { legend: { display: false } },
           scales: {
             x: { grid: { color: 'rgba(255,255,255,0.06)' }, ticks: { color: '#94a3b8' } },
@@ -744,19 +780,11 @@
         type: 'doughnut',
         data: {
           labels: ['Imperium', 'Chaos', 'Xenos'],
-          datasets: [{
-            data: [totals.Imperium, totals.Chaos, totals.Xenos],
-            backgroundColor: ['#f59e0b', '#f43f5e', '#818cf8'],
-            borderWidth: 0
-          }]
+          datasets: [{ data: [totals.Imperium, totals.Chaos, totals.Xenos], backgroundColor: ['#f59e0b', '#f43f5e', '#818cf8'], borderWidth: 0 }]
         },
         options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          cutout: '62%',
-          plugins: {
-            legend: { position: 'bottom', labels: { color: '#f3f6f8', padding: 14 } }
-          }
+          responsive: true, maintainAspectRatio: false, cutout: '62%',
+          plugins: { legend: { position: 'bottom', labels: { color: '#f3f6f8', padding: 14 } } }
         }
       });
     }
@@ -771,18 +799,29 @@
     });
 
     async function init() {
-      render(currentData);
-      if (!LIVE_API_URL) return;
+      setLoading(true, "loading....");
+      if (!LIVE_API_URL) {
+        render(currentData);
+        document.getElementById('statusText').textContent = 'Snapshot Data';
+        setTimeout(() => setLoading(false), 450);
+        return;
+      }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
       try {
-        const res = await fetch(LIVE_API_URL);
+        const res = await fetch(LIVE_API_URL, { signal: controller.signal });
         if (!res.ok) throw new Error('Network error');
-        const live = await res.json();
-        currentData = live;
+        currentData = await res.json();
         document.getElementById('statusDot').classList.add('live');
         document.getElementById('statusText').textContent = 'Live Google Sheet';
         render(currentData);
       } catch (err) {
+        render(currentData);
         document.getElementById('statusText').textContent = 'Snapshot Fallback';
+      } finally {
+        clearTimeout(timer);
+        setLoading(false);
       }
     }
 
