@@ -6,8 +6,8 @@
   <title>The Nachmund Gauntlet — Campaign Dashboard | North Bay Games & Hobbies</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+  <script id="chartJs" src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" async></script>
   <style>
     :root {
       --bg: #090d11;
@@ -745,6 +745,8 @@
     }
 
     function renderCharts(data) {
+      if (typeof Chart === 'undefined') return;
+
       const roundLabel = activeRound === 'all' ? 'All Rounds' : `Round ${Number(activeRound) + 1}`;
       document.getElementById('factionViewLabel').textContent = roundLabel;
       document.getElementById('alignmentViewLabel').textContent = roundLabel;
@@ -793,6 +795,11 @@
           plugins: { legend: { position: 'bottom', labels: { color: '#f3f6f8', padding: 14 } } }
         }
       });
+    }
+
+    const chartScript = document.getElementById('chartJs');
+    if (typeof Chart === 'undefined') {
+      chartScript.addEventListener('load', () => renderCharts(currentData));
     }
 
     document.querySelectorAll('#roundFilters .pill').forEach(btn => {
