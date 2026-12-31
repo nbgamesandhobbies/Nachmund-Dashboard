@@ -613,7 +613,7 @@
         { sector: "Vigilus", holder: "—", lead: "—", bonus: "No bonus in play: no Influence earned here in Round 2." },
         { sector: "Daethe", holder: "—", lead: "—", bonus: "No bonus in play: no Influence earned here in Round 2." },
         { sector: "Sangua Terra", holder: "Tyranids (Xenos)", lead: "+12", bonus: "Siege Supremacy: Warlord gains one free re-roll to hit or wound per battle." },
-        { sector: "The Sanctus Wall", holder: "Imperial Knights (Imperium)", lead: "+2", bonus: "Bastion Network: Enemy units arriving via Deep Strike / Ingress Move from Strategic Reserves must be set up more than 10" horizontally from all of your units." },
+        { sector: "The Sanctus Wall", holder: "Imperial Knights (Imperium)", lead: "+2", bonus: "Bastion Network: Enemy units arriving via Deep Strike / Ingress Move from Strategic Reserves must be set up more than 10\" horizontally from all of your units." },
         { sector: "Accrandor Spaceport", holder: "—", lead: "—", bonus: "No bonus in play: no Influence earned here in Round 2." },
         { sector: "Praefectus Bastion", holder: "—", lead: "—", bonus: "No bonus in play: no Influence earned here in Round 2." }
       ],
@@ -645,7 +645,13 @@
     }
 
     function render(data) {
-      const k = data.kpis;
+      const k = data.kpis || SNAPSHOT_DATA.kpis;
+      const s = data.spotlights || SNAPSHOT_DATA.spotlights;
+      const sectors = Array.isArray(data.sectors) ? data.sectors : SNAPSHOT_DATA.sectors;
+      const rounds = Array.isArray(data.rounds) ? data.rounds : SNAPSHOT_DATA.rounds;
+      const players = Array.isArray(data.players) ? data.players : SNAPSHOT_DATA.players;
+      const sectorBonuses = Array.isArray(data.sectorBonuses) ? data.sectorBonuses : SNAPSHOT_DATA.sectorBonuses;
+      const honors = Array.isArray(data.honors) ? data.honors : SNAPSHOT_DATA.honors;
       document.getElementById('kpiGrid').innerHTML = [
         ['Players Registered', k.playersRegistered],
         ['Games Played', k.gamesPlayed],
@@ -655,7 +661,7 @@
         ['Narrative Honors', k.narrativeHonors]
       ].map(([l, v]) => `<div class="card"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div></div>`).join('');
 
-      const s = data.spotlights;
+
       document.getElementById('spotlightGrid').innerHTML = `
         <div class="card spotlight">
           <div class="spotlight-title">Apex Threat — Global Race Leader</div>
@@ -674,7 +680,7 @@
         </div>
       `;
 
-      document.querySelector('#sectorTable tbody').innerHTML = data.sectors.map(sec => `
+      document.querySelector('#sectorTable tbody').innerHTML = sectors.map(sec => `
         <tr>
           <td><strong>${sec.name}</strong></td>
           <td>${sec.dominantFaction}</td>
@@ -684,7 +690,7 @@
         </tr>
       `).join('');
 
-      document.querySelector('#roundTable tbody').innerHTML = data.rounds.map(r => `
+      document.querySelector('#roundTable tbody').innerHTML = rounds.map(r => `
         <tr>
           <td><strong>${r.round}</strong></td>
           <td class="mono" style="color:var(--text-muted);font-size:0.78rem">${r.pts}</td>
@@ -694,7 +700,7 @@
         </tr>
       `).join('');
 
-      document.querySelector('#playerTable tbody').innerHTML = data.players.map(p => {
+      document.querySelector('#playerTable tbody').innerHTML = players.map(p => {
         const meterPct = Math.min(100, Math.round((p.discount.meterNow / 0.30) * 100));
         return `
           <tr>
@@ -714,7 +720,7 @@
         `;
       }).join('');
 
-      document.querySelector('#bonusTable tbody').innerHTML = data.sectorBonuses.map(b => `
+      document.querySelector('#bonusTable tbody').innerHTML = sectorBonuses.map(b => `
         <tr>
           <td><strong>${b.sector}</strong></td>
           <td>${b.holder}</td>
@@ -723,7 +729,7 @@
         </tr>
       `).join('');
 
-      document.getElementById('honorsList').innerHTML = data.honors.map(h => `
+      document.getElementById('honorsList').innerHTML = honors.map(h => `
         <div class="honor-card">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
             <strong>${h.honorName}</strong>
@@ -743,7 +749,7 @@
       document.getElementById('factionViewLabel').textContent = roundLabel;
       document.getElementById('alignmentViewLabel').textContent = roundLabel;
 
-      const filteredFactions = data.factions
+      const filteredFactions = (Array.isArray(data.factions) ? data.factions : SNAPSHOT_DATA.factions)
         .map(f => ({
           name: f.name, alignment: f.alignment,
           val: activeRound === 'all' ? f.totalInfluence : (f.rounds[Number(activeRound)] || 0)
@@ -801,23 +807,39 @@
     async function init() {
       setLoading(true, "loading....");
       if (!LIVE_API_URL) {
-        render(currentData);
-        document.getElementById('statusText').textContent = 'Snapshot Data';
-        setTimeout(() => setLoading(false), 450);
+        try {
+          render(currentData);
+          document.getElementById('statusText').textContent = 'Snapshot Data';
+        } catch (err) {
+          console.error('Snapshot render error:', err);
+          document.getElementById('statusText').textContent = 'Render Error';
+        } finally {
+          setTimeout(() => setLoading(false), 450);
+        }
         return;
       }
 
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 12000);
       try {
-        const res = await fetch(LIVE_API_URL, { signal: controller.signal });
-        if (!res.ok) throw new Error('Network error');
-        currentData = await res.json();
+        const res = await fetch(LIVE_API_URL, { signal: controller.signal, cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const live = await res.json();
+        if (!live || !live.kpis || !live.players || !live.factions || !live.sectors) {
+          throw new Error('Invalid JSON payload from Apps Script');
+        }
+        currentData = live;
         document.getElementById('statusDot').classList.add('live');
         document.getElementById('statusText').textContent = 'Live Google Sheet';
         render(currentData);
       } catch (err) {
-        render(currentData);
+        console.error('Live sheet sync failed, using snapshot fallback:', err);
+        try {
+          render(currentData);
+        } catch (renderErr) {
+          console.error('Fallback render error:', renderErr);
+        }
+        document.getElementById('statusDot').classList.remove('live');
         document.getElementById('statusText').textContent = 'Snapshot Fallback';
       } finally {
         clearTimeout(timer);
